@@ -2,7 +2,18 @@
     "name": "singlequote/laravel-api-resource",
     "description": "",
     "keywords": [
-
+        "laravel",
+        "api",
+        "api-resource",
+        "rest",
+        "eloquent",
+        "query-builder",
+        "filtering",
+        "sorting",
+        "search",
+        "scaffolding",
+        "generator",
+        "crud"
     ],
     "homepage": "https://github.com/singlequote/laravel-api-resource",
     "license": "MIT",

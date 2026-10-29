@@ -2,6 +2,12 @@
 
 All notable changes to `Laravel Api Resource` will be documented in this file
 
+## [2.4.4] - 2026-10-29
+
+### Changed
+- `composer.json` lists keywords, so the package is tagged and findable on
+  Packagist. No code changes.
+
 ## [2.4.3] - 2026-10-29
 
 Bugfix release: a list of values in a `where` condition no longer ends in a 500.
