@@ -44,6 +44,14 @@ class ScopeWhereRelation
 
         $column = "$key";
 
+        if (is_array($value)) {
+            $builder->{$method}($relation, function ($query) use ($column, $operator, $value) {
+                $operator === 'IN' ? $query->whereIn($column, $value) : $query->whereNotIn($column, $value);
+            });
+
+            return $builder;
+        }
+
         if ($value === null) {
             $builder->{$method}($relation, $column, $value);
         }

@@ -59,7 +59,11 @@ class ScopeWhere
 
             // Respect the surrounding boolean for null checks too, so null
             // conditions inside an $or group OR correctly instead of always AND.
-            if ($value === 'null' && $operator === '=') {
+            if ($operator === 'IN') {
+                $builder->whereIn($column, $value, $boolean);
+            } elseif ($operator === 'NOT IN') {
+                $builder->whereNotIn($column, $value, $boolean);
+            } elseif ($value === 'null' && $operator === '=') {
                 $builder->whereNull($column, $boolean);
             } elseif ($value === 'null' && $operator === '!=') {
                 $builder->whereNotNull($column, $boolean);

@@ -2,6 +2,26 @@
 
 All notable changes to `Laravel Api Resource` will be documented in this file
 
+## [2.4.3] - 2026-10-29
+
+Bugfix release: a list of values in a `where` condition no longer ends in a 500.
+
+### Fixed
+- **A `where`/`orWhere`/`whereRelation` condition with a list of values threw a
+  `TypeError`.** `Extract::parseValue()` only accepts a string, so
+  `where[status][in][]=a&where[status][in][]=b` crashed. A list is now applied
+  as `whereIn()` with `eq`, `in` or no operator, and as `whereNotIn()` with
+  `neq` or `nin`, also on relation columns. A list with any other operator, or
+  a list that holds arrays, is a validation error (422).
+- **`with[relation]=null` threw a `TypeError`.** `ScopeWith` passed the `null`
+  on to `with()`/`load()`. A relation that is `null`, `false` or empty is now
+  skipped, as is a `null` entry in a list of relations.
+- **An unknown relation in `with` ended in a 500.** The keys of `with` are not
+  validated, so `with[invoices][with][invoiceContact]=true` reached Eloquent
+  and threw a `RelationNotFoundException`. `ScopeWith` now checks every
+  requested relation, including each segment of a dotted one and nested ones,
+  and answers an unknown relation with a validation error (422) naming it.
+
 ## [2.4.2] - 2026-10-13
 
 Bugfix release: two filter paths that ended in a 500 now work.

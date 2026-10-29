@@ -314,6 +314,17 @@ axios.get(route('api.users.index', {
 // GET /api/users?where[date_of_birth][gt]=1995-01-31
 ```
 
+A list of values becomes `IN` (with `eq`, `in` or no operator) or `NOT IN` (with `neq`, `nin`). Any other operator with a list is a validation error.
+
+```javascript
+axios.get(route('api.users.index', {
+    where: {
+        status: { in: ["active", "invited"] }
+    }
+}));
+// GET /api/users?where[status][in][]=active&where[status][in][]=invited
+```
+
 ### Multiple where operators
 
 Enables `BETWEEN`-like queries using multiple `where` clauses.

@@ -2,6 +2,8 @@
 
 namespace SingleQuote\LaravelApiResource\Infra;
 
+use Illuminate\Validation\ValidationException;
+
 /**
  * Description of Action
  *
@@ -10,22 +12,66 @@ namespace SingleQuote\LaravelApiResource\Infra;
 class Extract
 {
     /**
-     * A condition without a value is read as the 'null' marker.
+     * A condition without a value is read as the 'null' marker. A list of values
+     * becomes an IN / NOT IN condition.
      *
      * @param string|array|null $scope
      * @return array
+     * @throws ValidationException
      */
     public static function operatorAndValue(string|array|null $scope): array
     {
         $scope ??= 'null';
 
+        if (is_array($scope) && array_is_list($scope)) {
+            return ['IN', self::listValue($scope)];
+        }
+
         $operator = is_array($scope) ? Operator::toSql(array_key_first($scope)) : '=';
         $value = is_array($scope) ? $scope[array_key_first($scope)] : $scope;
+
+        if (is_array($value)) {
+            return [self::listOperator($operator), self::listValue($value)];
+        }
 
         return [
             str($operator)->replace('%', '')->value(),
             self::parseValue($operator, $value ?? ''),
         ];
+    }
+
+    /**
+     * @param string $operator
+     * @return string
+     * @throws ValidationException
+     */
+    private static function listOperator(string $operator): string
+    {
+        return match ($operator) {
+            '=', 'LIKE' => 'IN',
+            '!=', 'NOT LIKE' => 'NOT IN',
+            default => throw ValidationException::withMessages([
+                'where' => "The operator for a list of values must be one of: eq, neq, in, nin.",
+            ]),
+        };
+    }
+
+    /**
+     * @param array $values
+     * @return array
+     * @throws ValidationException
+     */
+    private static function listValue(array $values): array
+    {
+        foreach ($values as $value) {
+            if (!is_scalar($value) && $value !== null) {
+                throw ValidationException::withMessages([
+                    'where' => 'A list of values may only contain strings or numbers.',
+                ]);
+            }
+        }
+
+        return array_values($values);
     }
 
     /**
