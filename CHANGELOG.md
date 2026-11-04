@@ -2,6 +2,16 @@
 
 All notable changes to `Laravel Api Resource` will be documented in this file
 
+## [2.5.0] - 2026-11-04
+
+Laravel 13 support.
+
+### Changed
+- `composer.json` accepts `reedware/laravel-relation-joins` `^9.0` next to
+  `^8.0`. v9 is the release that supports Laravel 13; it has no runtime changes
+  to `leftJoinRelation()`, the only part this package uses. Laravel 11 and
+  Laravel 12 below 12.55 keep resolving to v8.
+
 ## [2.4.4] - 2026-10-29
 
 ### Changed
