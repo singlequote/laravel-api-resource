@@ -6,8 +6,9 @@ use SingleQuote\LaravelApiResource\Infra\ApiModel;
 use SingleQuote\LaravelApiResource\Rules\FillableRule;
 use SingleQuote\LaravelApiResource\Rules\MixedRule;
 use SingleQuote\LaravelApiResource\Rules\OrderByRule;
-use SingleQuote\LaravelApiResource\Rules\ValidateArrayKeys;
+use SingleQuote\LaravelApiResource\Rules\ValidateColumnKeys;
 use SingleQuote\LaravelApiResource\Rules\ValidateHasParameter;
+use SingleQuote\LaravelApiResource\Rules\ValidateRelationKeys;
 
 use function config;
 
@@ -53,7 +54,7 @@ class ApiRequestService
             'select' => 'nullable|array',
             'select.*' => 'nullable|string|in:' . $fillables,
 
-            'with' => ['nullable', 'array', new ValidateArrayKeys($relations)],
+            'with' => ['nullable', 'array', new ValidateRelationKeys($model)],
             'with.*' => 'nullable',
 
             'withCount' => 'nullable|array',
@@ -66,22 +67,22 @@ class ApiRequestService
             'search.query' => 'nullable|string|min:2|max:191',
 
             // == Filtering (Where) ==
-            'where' => ['nullable', 'array', new ValidateArrayKeys($fillables)],
+            'where' => ['nullable', 'array', new ValidateColumnKeys($model)],
             'where.*' => ['nullable', new MixedRule()],
 
-            'orWhere' => ['nullable', 'array', new ValidateArrayKeys($fillables)],
+            'orWhere' => ['nullable', 'array', new ValidateColumnKeys($model)],
             'orWhere.*' => ['nullable', new MixedRule()],
 
-            'whereJsonContains' => ['nullable', 'array', new ValidateArrayKeys($fillables)],
+            'whereJsonContains' => ['nullable', 'array', new ValidateColumnKeys($model, ValidateColumnKeys::WHERE_JSON)],
             'whereJsonContains.*' => ['nullable', new MixedRule()],
 
-            'whereJsonDoesntContain' => ['nullable', 'array', new ValidateArrayKeys($fillables)],
+            'whereJsonDoesntContain' => ['nullable', 'array', new ValidateColumnKeys($model, ValidateColumnKeys::WHERE_JSON)],
             'whereJsonDoesntContain.*' => ['nullable', new MixedRule()],
 
-            'whereIn' => ['nullable', 'array', new ValidateArrayKeys($fillables)],
+            'whereIn' => ['nullable', 'array', new ValidateColumnKeys($model, ValidateColumnKeys::WHERE_IN)],
             'whereIn.*' => 'nullable|array',
 
-            'whereNotIn' => ['nullable', 'array', new ValidateArrayKeys($fillables)],
+            'whereNotIn' => ['nullable', 'array', new ValidateColumnKeys($model, ValidateColumnKeys::WHERE_IN)],
             'whereNotIn.*' => 'nullable|array',
 
             'whereNull' => 'nullable|array',
@@ -97,7 +98,7 @@ class ApiRequestService
             'doesntHave' => 'nullable|array',
             'doesntHave.*' => 'nullable|string|in:' . $relations,
 
-            'whereRelation' => ['nullable', 'array', new ValidateArrayKeys($relations)],
+            'whereRelation' => ['nullable', 'array', new ValidateRelationKeys($model, true)],
             'whereRelation.*' => 'required|array',
             'whereRelation.*.*' => ['required', new MixedRule()],
 
