@@ -2,6 +2,37 @@
 
 All notable changes to `Laravel Api Resource` will be documented in this file
 
+## [2.5.1] - 2026-12-03
+
+Security release: filter keys and operators are validated again.
+
+### Fixed
+- **Filters accepted any column.** `ValidateArrayKeys` had its check commented out, so `where`, `orWhere`,
+  `whereIn`, `whereNotIn` and `whereJsonContains`/`whereJsonDoesntContain` filtered on every column of the table,
+  `$hidden` ones included. A `$hidden` secret could be read back one prefix at a time with `where[secret][sw]=…`,
+  also through a relation (`where[relation.secret]`, `whereRelation[relation][secret]`) or nested in `with`/`has`.
+  The new `ValidateColumnKeys` rule accepts the same key shapes the scopes read (list entries, `$or`/`$and`
+  groups, JSON paths, `relation.column`) and only fillable, non-hidden columns, also on the related model. On a
+  morphTo relation the column must be fillable on every type stored in the table, as `hasMorph()` filters each.
+- **A relation name could call any method of the model.** `with`, `whereRelation` and dotted `where`/`whereIn` keys
+  call the named method to resolve the relation, so `with[save]=1` or `whereRelation[save][id]=1` ran
+  `save()` on an empty model. The new `ValidateRelationKeys` rule only lets through relations the API exposes,
+  for every segment of a dotted path and for the list form `with[]=…`, and checks the columns of `whereRelation`
+  against the related model.
+- **An unknown operator silently became `=`.** `MixedRule` checks the operator of a condition again
+  (`where[name][like]=x` is now a 422), also for conditions inside a list entry or group.
+
+### Changed
+- `ValidateArrayKeys` has its key check back. `ApiRequestService::defaults()` no longer uses it.
+- New `ApiModel::relatedModel()` and `ApiModel::isRelatedColumn()` resolve a dotted relation path without calling
+  anything but exposed relations.
+
+### Upgrading
+- A model without `$fillable` (e.g. only `$guarded`) can no longer be filtered on its own columns; list them in
+  `$fillable`. Filters on a column that is not fillable, or on a `$hidden` one, now answer 422.
+- A relation method without a relation return type (e.g. `public function queues()`) is not exposed, so `with`,
+  `whereRelation` and `relation.column` filters on it answer 422; add the return type or list it in `$apiRelations`.
+
 ## [2.5.0] - 2026-11-04
 
 Laravel 13 support.
