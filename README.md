@@ -327,7 +327,21 @@ axios.get(route('api.users.index', {
 
 ### Multiple where operators
 
-Enables `BETWEEN`-like queries using multiple `where` clauses.
+Enables `BETWEEN`-like queries. Several operators on one column are combined with `AND`.
+
+```javascript
+axios.get(route('api.users.index', {
+    where: {
+        date_of_birth: {
+            gte: "1995-01-15",
+            lte: "1995-01-30",
+        },
+    },
+}));
+// GET /api/users?where[date_of_birth][gte]=1995-01-15&where[date_of_birth][lte]=1995-01-30
+```
+
+The same result using multiple `where` clauses:
 
 ```javascript
 axios.get(route('api.users.index', {
