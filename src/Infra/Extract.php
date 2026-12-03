@@ -12,8 +12,32 @@ use Illuminate\Validation\ValidationException;
 class Extract
 {
     /**
-     * A condition without a value is read as the 'null' marker. A list of values
-     * becomes an IN / NOT IN condition.
+     * Extract every operator/value pair of a condition, e.g. ['gte' => 1, 'lte' => 5]
+     * becomes [['>=', '1'], ['<=', '5']].
+     *
+     * @param string|array|null $scope
+     * @return array<int, array{0: string, 1: string|array}>
+     * @throws ValidationException
+     */
+    public static function conditions(string|array|null $scope): array
+    {
+        if (!is_array($scope) || array_is_list($scope)) {
+            return [self::operatorAndValue($scope)];
+        }
+
+        $conditions = [];
+
+        foreach ($scope as $operator => $value) {
+            $conditions[] = self::operatorAndValue([$operator => $value]);
+        }
+
+        return $conditions;
+    }
+
+    /**
+     * Extract the first operator/value pair of a condition. A condition without a
+     * value is read as the 'null' marker. A list of values becomes an IN / NOT IN
+     * condition.
      *
      * @param string|array|null $scope
      * @return array
@@ -27,7 +51,7 @@ class Extract
             return ['IN', self::listValue($scope)];
         }
 
-        $operator = is_array($scope) ? Operator::toSql(array_key_first($scope)) : '=';
+        $operator = is_array($scope) ? Operator::toSql((string) array_key_first($scope)) : '=';
         $value = is_array($scope) ? $scope[array_key_first($scope)] : $scope;
 
         if (is_array($value)) {
