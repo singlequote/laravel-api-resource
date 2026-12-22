@@ -46,7 +46,7 @@ class ScopeWhere
                 continue;
             }
 
-            [$operator, $value] = Extract::operatorAndValue($scope);
+            $conditions = Extract::conditions($scope);
 
             if (str($column)->contains('.') && !self::isJsonColumn($builder, $column)) {
                 $builder = self::handleRelation($builder, $boolean, $column, $scope);
@@ -57,22 +57,47 @@ class ScopeWhere
                 $column = "{$builder->getModel()->getTable()}.$column";
             }
 
-            // Respect the surrounding boolean for null checks too, so null
-            // conditions inside an $or group OR correctly instead of always AND.
-            if ($operator === 'IN') {
-                $builder->whereIn($column, $value, $boolean);
-            } elseif ($operator === 'NOT IN') {
-                $builder->whereNotIn($column, $value, $boolean);
-            } elseif ($value === 'null' && $operator === '=') {
-                $builder->whereNull($column, $boolean);
-            } elseif ($value === 'null' && $operator === '!=') {
-                $builder->whereNotNull($column, $boolean);
-            } else {
-                $builder->where($column, $operator, $value, $boolean);
+            if (count($conditions) === 1) {
+                self::applyCondition($builder, $column, $conditions[0][0], $conditions[0][1], $boolean);
+                continue;
             }
+
+            // Several operators on one column (e.g. gte + lte) form one AND group.
+            $builder->where(function ($query) use ($column, $conditions) {
+                foreach ($conditions as [$operator, $value]) {
+                    self::applyCondition($query, $column, $operator, $value, 'and');
+                }
+            }, null, null, $boolean);
         }
 
         return $builder;
+    }
+
+    /**
+     * Apply a single operator/value condition to a column.
+     *
+     * @param Builder|QueryBuilder $builder
+     * @param string $column
+     * @param string $operator
+     * @param string|array $value
+     * @param string $boolean
+     * @return void
+     */
+    private static function applyCondition(Builder|QueryBuilder $builder, string $column, string $operator, string|array $value, string $boolean): void
+    {
+        // Respect the surrounding boolean for null checks too, so null
+        // conditions inside an $or group OR correctly instead of always AND.
+        if ($operator === 'IN') {
+            $builder->whereIn($column, $value, $boolean);
+        } elseif ($operator === 'NOT IN') {
+            $builder->whereNotIn($column, $value, $boolean);
+        } elseif ($value === 'null' && $operator === '=') {
+            $builder->whereNull($column, $boolean);
+        } elseif ($value === 'null' && $operator === '!=') {
+            $builder->whereNotNull($column, $boolean);
+        } else {
+            $builder->where($column, $operator, $value, $boolean);
+        }
     }
 
     /**
