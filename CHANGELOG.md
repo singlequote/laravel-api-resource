@@ -2,6 +2,23 @@
 
 All notable changes to `Laravel Api Resource` will be documented in this file
 
+## [2.6.0] - 2026-12-22
+
+Several operators on one column in a `where` condition are now all applied.
+
+### Fixed
+- **Only the first operator on a column was applied.**
+  `where[created_at][gte]=2026-01-01&where[created_at][lt]=2027-01-01` silently
+  ignored the `lt`. All operators on a column are now combined with `AND` in one
+  group, also inside `$or`/`$and` groups. This applies to `where`, `orWhere` and
+  `whereRelation`; on a relation the operators must match the same related
+  record.
+
+### Upgrade note
+- Requests that already sent several operators on one column can return fewer
+  results than before. Conditions with a single operator, a plain value, a list
+  or `null` are unchanged.
+
 ## [2.5.0] - 2026-11-04
 
 Laravel 13 support.
