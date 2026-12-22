@@ -3,6 +3,8 @@
 namespace SingleQuote\LaravelApiResource\Infra;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use ReflectionClass;
 use ReflectionMethod;
@@ -153,6 +155,81 @@ class ApiModel
                 return !in_array($fill, $hidden);
             });
         });
+    }
+
+    /**
+     * The model at the end of a dotted relation path, or null when a segment is not a relation the API exposes.
+     * A column list on a segment (`relation:id,name`) is ignored. Only exposed relation methods are called, so a
+     * request can never make the model run another method.
+     *
+     * @param Model $model
+     * @param string $path
+     * @return Model|null
+     */
+    public static function relatedModel(Model $model, string $path): ?Model
+    {
+        foreach (explode('.', $path) as $segment) {
+            $relation = self::relation($model, str($segment)->before(':')->value());
+
+            if (!$relation) {
+                return null;
+            }
+
+            $model = $relation->getRelated();
+        }
+
+        return $model;
+    }
+
+    /**
+     * Whether a filter may use a column on the far end of a relation path. A morphTo is filtered per type stored in
+     * the table (Eloquent's `hasMorph()` with `*`), so there the column must be fillable on each of those types.
+     *
+     * @param Model $model
+     * @param string $path
+     * @param string $column
+     * @return bool
+     */
+    public static function isRelatedColumn(Model $model, string $path, string $column): bool
+    {
+        $parent = str($path)->contains('.') ? self::relatedModel($model, str($path)->beforeLast('.')->value()) : $model;
+        $relation = $parent ? self::relation($parent, str($path)->afterLast('.')->value()) : null;
+
+        if (!$relation) {
+            return false;
+        }
+
+        if (!$relation instanceof MorphTo) {
+            return self::fillable($relation->getRelated())->contains($column);
+        }
+
+        return $parent->newModelQuery()->distinct()->pluck($relation->getMorphType())->filter()->every(function (string $type) use ($column) {
+            $class = Relation::getMorphedModel($type) ?? $type;
+
+            return class_exists($class) && self::fillable(new $class())->contains($column);
+        });
+    }
+
+    /**
+     * An exposed relation of a model, or null when the name is not one.
+     *
+     * @param Model $model
+     * @param string $name
+     * @return Relation|null
+     */
+    private static function relation(Model $model, string $name): ?Relation
+    {
+        if ($name === '' || !in_array($name, self::relations($model), true)) {
+            return null;
+        }
+
+        try {
+            $relation = Relation::noConstraints(fn () => $model->{$name}());
+        } catch (Throwable $ex) {
+            return null;
+        }
+
+        return $relation instanceof Relation ? $relation : null;
     }
 
     /**

@@ -244,6 +244,18 @@ All examples use the [Ziggy](https://github.com/tighten/ziggy) package for clean
 | `orderBy` | `string` | Sorts the results in ascending order. |
 | `orderByDesc` | `string` | Sorts the results in descending order. |
 
+### Allowed columns and relations
+
+Filters only accept what the model exposes; anything else is a validation error (422) naming the key.
+
+- **Columns** (`where`, `orWhere`, `whereIn`, `whereNotIn`, `whereJsonContains`, `whereJsonDoesntContain`, and the
+  columns inside `whereRelation`): the model's `$fillable` plus `id`, `created_at`, `updated_at` (and `deleted_at`
+  with soft deletes), minus `$hidden`. A JSON path (`custom_fields->key`, or `custom_fields.key` in `where`) counts
+  as its column. A dotted `relation.column` key needs an exposed relation and a column of the related model.
+- **Relations** (`with`, `whereRelation`): every segment of a dotted path must be a relation method with a relation
+  return type, or a name listed in `$apiRelations`. No other method of the model is ever called.
+- **Operators**: a condition's operator must be one of the operators listed under [where](#where).
+
 ### limit
 
 The default limit is `1000`. You can change this in the config file or override it per request.
